@@ -8,3 +8,5 @@ bench/results/
 # lokalnie zainstalowane skille agenta (zewnętrzne, nie część projektu)
 .claude/
 build-*/
+# katalog skillów dodawany przez IDE (nie część projektu)
+skills/
