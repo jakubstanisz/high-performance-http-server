@@ -7,6 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(NOWY_BUILD_TESTS "Build unit tests (GoogleTest)" ON)
+option(NOWY_BUILD_SPIKES "Build one-off spike programs in spikes/" ON)
 option(NOWY_SANITIZE_THREAD "Use TSan instead of ASan+UBSan in Debug" OFF)
 
 # --- Warningi i sanitizery (wspólne dla wszystkich targetów) -----------------
@@ -56,4 +57,10 @@ target_link_libraries(nowyprojekcik PRIVATE nowyprojekcik_core nowy_build_flags)
 if(NOWY_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
+endif()
+
+# --- Spike'i (jednorazowe sondy zachowania platformy, nie część serwera) -----
+if(NOWY_BUILD_SPIKES)
+    add_executable(epoll_spike spikes/epoll_spike.cpp)
+    target_link_libraries(epoll_spike PRIVATE nowy_epoll nowy_build_flags)
 endif()
