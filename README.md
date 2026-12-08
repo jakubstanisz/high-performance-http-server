@@ -9,6 +9,7 @@ An HTTP/1.1 server written in C++20. It uses `epoll` (through `epoll-shim` on ma
 ![CMake](https://img.shields.io/badge/CMake-3.25+-green)
 ![Platform](https://img.shields.io/badge/Platform-macOS%20%28tested%29%20%7C%20Linux%20%28tested%29-lightgrey)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
+![Docker](https://img.shields.io/badge/Docker-supported-2496ED?logo=docker&logoColor=white)
 
 ```console
 $ ./build/httpd --port 8080 --workers 4
@@ -146,6 +147,34 @@ cmake -S . -B build-fuzz -DHTTPD_BUILD_FUZZ=ON                                 #
 bench/run_wrk.sh && python3 bench/plot_results.py                              # end-to-end benchmark and chart
 ./build/httpd --help                                                           # --port N --workers N --bind ADDR
 ```
+
+## Docker
+
+The server can run in a container without installing a compiler or any dependencies:
+
+```bash
+docker compose up --build -d
+```
+
+The server is then available at <http://localhost:8080>.
+
+```bash
+curl -i http://localhost:8080/
+docker compose logs
+docker compose down      # stops the server (graceful shutdown on SIGTERM)
+```
+
+Older installations that still ship the standalone `docker-compose` binary use the same arguments: `docker-compose up --build -d`.
+
+Without Compose, and with different arguments:
+
+```bash
+docker build -t httpd .
+docker run --rm -p 8080:8080 httpd
+docker run --rm -p 9000:9000 httpd --port 9000 --workers 8
+```
+
+The [`Dockerfile`](Dockerfile) is multi-stage. The builder stage compiles a Release build without tests on Ubuntu 24.04; the final image is also Ubuntu 24.04 and contains only the `httpd` binary, which runs as an unprivileged user and as PID 1 in exec form, so `docker stop` shuts it down cleanly. The runtime image is Ubuntu rather than `debian:bookworm-slim` on purpose: a binary built against glibc 2.39 references glibc 2.38 symbols and does not start on Bookworm's glibc 2.36. The image is built for the architecture of the host. CI builds the image and smoke-tests it on every push.
 
 ## Verification
 

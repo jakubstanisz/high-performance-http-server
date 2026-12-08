@@ -9,6 +9,7 @@ Serwer HTTP/1.1 napisany w C++20. Używa `epoll` (na macOS przez `epoll-shim`) z
 ![CMake](https://img.shields.io/badge/CMake-3.25+-green)
 ![Platform](https://img.shields.io/badge/Platform-macOS%20%28tested%29%20%7C%20Linux%20%28tested%29-lightgrey)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
+![Docker](https://img.shields.io/badge/Docker-supported-2496ED?logo=docker&logoColor=white)
 
 ```console
 $ ./build/httpd --port 8080 --workers 4
@@ -146,6 +147,34 @@ cmake -S . -B build-fuzz -DHTTPD_BUILD_FUZZ=ON                                 #
 bench/run_wrk.sh && python3 bench/plot_results.py                              # benchmark end-to-end i wykres
 ./build/httpd --help                                                           # --port N --workers N --bind ADDR
 ```
+
+## Docker
+
+Serwer można uruchomić w kontenerze, bez instalowania kompilatora ani zależności:
+
+```bash
+docker compose up --build -d
+```
+
+Serwer jest wtedy dostępny pod adresem <http://localhost:8080>.
+
+```bash
+curl -i http://localhost:8080/
+docker compose logs
+docker compose down      # zatrzymuje serwer (czyste zamknięcie po SIGTERM)
+```
+
+Starsze instalacje, które mają jeszcze samodzielny program `docker-compose`, używają tych samych argumentów: `docker-compose up --build -d`.
+
+Bez Compose i z innymi argumentami:
+
+```bash
+docker build -t httpd .
+docker run --rm -p 8080:8080 httpd
+docker run --rm -p 9000:9000 httpd --port 9000 --workers 8
+```
+
+[`Dockerfile`](Dockerfile) jest wieloetapowy. Etap budujący kompiluje wersję Release bez testów na Ubuntu 24.04; obraz końcowy to również Ubuntu 24.04 i zawiera wyłącznie binarkę `httpd`, uruchamianą jako użytkownik bez uprawnień i jako PID 1 w formie exec, więc `docker stop` zamyka ją czysto. Obraz uruchomieniowy to celowo Ubuntu, a nie `debian:bookworm-slim`: binarka zbudowana z glibc 2.39 odwołuje się do symboli glibc 2.38 i nie uruchomi się na glibc 2.36 z Bookworma. Obraz jest budowany dla architektury hosta. CI buduje obraz i sprawdza go smoke testem przy każdym pushu.
 
 ## Weryfikacja
 
