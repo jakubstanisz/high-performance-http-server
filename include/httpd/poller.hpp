@@ -1,5 +1,5 @@
-// Szkielet wygenerowany z pomocą AI (Claude).
-// Weryfikacja: kompilacja (-Wall -Wextra -Wpedantic) i build Debug z ASan/UBSan.
+// Napisane z pomocą AI (Claude).
+// Weryfikacja: testy jednostkowe (tests/poller_test.cpp), build Debug z ASan/UBSan oraz TSan.
 #pragma once
 
 #include <cstdint>
@@ -25,21 +25,24 @@ struct PollEvent {
 // Jeden Poller = jeden wątek (bez synchronizacji wewnątrz).
 class Poller {
 public:
-    Poller();
+    Poller();   // rzuca std::system_error, gdy epoll_create1 się nie powiedzie
     ~Poller();
     Poller(const Poller&) = delete;
     Poller& operator=(const Poller&) = delete;
 
-    // Zwracają true przy sukcesie; przy błędzie ustawiony errno.
+    // `interest` to maska kReadable/kWritable. kError i kHangup są raportowane zawsze.
+    // Zwracają true przy sukcesie; przy błędzie ustawiony errno (np. EEXIST, ENOENT).
     bool add(int fd, std::uint32_t interest);
     bool mod(int fd, std::uint32_t interest);
     bool del(int fd);
 
-    // Czeka na zdarzenia; zwraca liczbę wpisanych zdarzeń (0 = timeout, -1 = błąd).
+    // Czeka na zdarzenia (timeout_ms < 0 = bez limitu). Zwraca liczbę wpisanych zdarzeń:
+    // 0 = timeout lub przerwanie sygnałem (EINTR), -1 = błąd (errno). Jednorazowo
+    // zwraca co najwyżej out.size() zdarzeń (reszta wróci przy kolejnym wait: LT).
     int wait(std::span<PollEvent> out, int timeout_ms);
 
 private:
-    [[maybe_unused]] int epfd_ = -1;  // użyte po implementacji (spike / Krok 4)
+    int epfd_ = -1;
 };
 
 }  // namespace httpd
