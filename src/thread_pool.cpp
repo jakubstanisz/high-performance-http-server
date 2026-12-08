@@ -1,11 +1,11 @@
 // Napisane z pomocą AI (Claude).
 // Weryfikacja: testy jednostkowe (tests/thread_pool_test.cpp), ASan/UBSan, TSan.
-#include "nowyprojekcik/thread_pool.hpp"
+#include "httpd/thread_pool.hpp"
 
 #include <stdexcept>
 #include <utility>
 
-namespace nowy {
+namespace httpd {
 
 ThreadPool::ThreadPool(std::size_t threads, TaskQueue& queue) : queue_(queue) {
     if (threads == 0) throw std::invalid_argument("ThreadPool: threads must be > 0");
@@ -39,4 +39,4 @@ void ThreadPool::stop() {
     }
 }
 
-}  // namespace nowy
+}  // namespace httpd

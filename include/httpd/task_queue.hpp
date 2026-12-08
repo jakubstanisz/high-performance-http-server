@@ -10,7 +10,7 @@
 #include <optional>
 #include <stop_token>
 
-namespace nowy {
+namespace httpd {
 
 // Kolejka zadań współdzielona przez producentów i wątki ThreadPool.
 class TaskQueue {
@@ -36,4 +36,4 @@ private:
     bool closed_ = false;
 };
 
-}  // namespace nowy
+}  // namespace httpd

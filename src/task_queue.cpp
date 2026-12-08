@@ -1,10 +1,10 @@
 // Napisane z pomocą AI (Claude).
 // Weryfikacja: testy jednostkowe (tests/thread_pool_test.cpp), ASan/UBSan, TSan.
-#include "nowyprojekcik/task_queue.hpp"
+#include "httpd/task_queue.hpp"
 
 #include <utility>
 
-namespace nowy {
+namespace httpd {
 
 bool TaskQueue::push(Task task) {
     {
@@ -34,4 +34,4 @@ std::optional<TaskQueue::Task> TaskQueue::pop(std::stop_token st) {
     return t;
 }
 
-}  // namespace nowy
+}  // namespace httpd

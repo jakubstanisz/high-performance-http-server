@@ -7,16 +7,16 @@
 #include <string>
 #include <string_view>
 
-#include "nowyprojekcik/http_parser.hpp"
+#include "httpd/http_parser.hpp"
 
 namespace {
 
-using nowy::HttpParser;
-using nowy::ParseResult;
-using nowy::ParserLimits;
-using nowy::ParseStatus;
-using nowy::Request;
-namespace st = nowy::http_status;
+using httpd::HttpParser;
+using httpd::ParseResult;
+using httpd::ParserLimits;
+using httpd::ParseStatus;
+using httpd::Request;
+namespace st = httpd::http_status;
 
 std::span<const char> as_span(std::string_view s) { return {s.data(), s.size()}; }
 

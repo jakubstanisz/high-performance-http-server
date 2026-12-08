@@ -1,11 +1,11 @@
 // Napisane z pomocą AI (Claude).
 // Weryfikacja: testy jednostkowe (tests/http_parser_test.cpp, w tym podawanie
 // po 1 bajcie i z realokacją bufora), build Debug z ASan/UBSan.
-#include "nowyprojekcik/http_parser.hpp"
+#include "httpd/http_parser.hpp"
 
 #include <algorithm>
 
-namespace nowy {
+namespace httpd {
 
 namespace {
 
@@ -266,4 +266,4 @@ int HttpParser::parse_head(std::string_view head, Request& out, std::uint64_t& c
     return 0;
 }
 
-}  // namespace nowy
+}  // namespace httpd

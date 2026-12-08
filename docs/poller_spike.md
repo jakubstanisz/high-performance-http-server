@@ -1,6 +1,6 @@
 # epoll-shim spike: wyniki
 
-Źródło: `spikes/epoll_spike.cpp` (opcja CMake `NOWY_BUILD_SPIKES`).
+Źródło: `spikes/epoll_spike.cpp` (opcja CMake `HTTPD_BUILD_SPIKES`).
 Środowisko: macOS (Apple Silicon), epoll-shim 0.0.20240608.
 
 ## Co zaobserwowano

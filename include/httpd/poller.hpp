@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <span>
 
-namespace nowy {
+namespace httpd {
 
 // Maski zdarzeń niezależne od backendu. Reszta kodu nie widzi <sys/epoll.h>.
 namespace poll_event {
@@ -42,4 +42,4 @@ private:
     [[maybe_unused]] int epfd_ = -1;  // użyte po implementacji (spike / Krok 4)
 };
 
-}  // namespace nowy
+}  // namespace httpd

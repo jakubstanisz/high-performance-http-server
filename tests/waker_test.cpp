@@ -10,7 +10,7 @@
 #include <thread>
 #include <vector>
 
-#include "nowyprojekcik/waker.hpp"
+#include "httpd/waker.hpp"
 
 namespace {
 
@@ -23,20 +23,20 @@ int poll_readable(int fd, int timeout_ms) {
 }  // namespace
 
 TEST(Waker, FdIsNonBlockingAndCloexec) {
-    nowy::Waker w;
+    httpd::Waker w;
     EXPECT_TRUE(::fcntl(w.get_fd(), F_GETFL) & O_NONBLOCK);
     EXPECT_TRUE(::fcntl(w.get_fd(), F_GETFD) & FD_CLOEXEC);
 }
 
 TEST(Waker, NotReadableUntilWoken) {
-    nowy::Waker w;
+    httpd::Waker w;
     EXPECT_EQ(poll_readable(w.get_fd(), 0), 0);
     w.wake();
     EXPECT_EQ(poll_readable(w.get_fd(), 0), 1);
 }
 
 TEST(Waker, DrainClearsReadiness) {
-    nowy::Waker w;
+    httpd::Waker w;
     for (int i = 0; i < 10; ++i) w.wake();  // wiele wybudzeń zlewa się w jedno
     EXPECT_EQ(poll_readable(w.get_fd(), 0), 1);
     w.drain();
@@ -44,7 +44,7 @@ TEST(Waker, DrainClearsReadiness) {
 }
 
 TEST(Waker, WakeFromAnotherThreadReachesWaiter) {
-    nowy::Waker w;
+    httpd::Waker w;
     std::promise<bool> got;
     auto fut = got.get_future();
 
@@ -63,7 +63,7 @@ TEST(Waker, WakeFromAnotherThreadReachesWaiter) {
 }
 
 TEST(Waker, WakeNeverBlocksWhenPipeIsFull) {
-    nowy::Waker w;
+    httpd::Waker w;
     // Pojemność pipe'a to kilkadziesiąt KB; 1 mln zapisów na pewno ją przekracza.
     // Gdyby wake() blokował na pełnym pipe, test zawiesiłby się (timeout ctest).
     for (int i = 0; i < 1'000'000; ++i) w.wake();
@@ -73,7 +73,7 @@ TEST(Waker, WakeNeverBlocksWhenPipeIsFull) {
 }
 
 TEST(Waker, ConcurrentWakesAreSafe) {
-    nowy::Waker w;
+    httpd::Waker w;
     std::vector<std::thread> ts;
     for (int t = 0; t < 4; ++t) {
         ts.emplace_back([&] { for (int i = 0; i < 10'000; ++i) w.wake(); });

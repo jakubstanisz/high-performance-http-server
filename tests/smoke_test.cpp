@@ -3,11 +3,11 @@
 // Test-zaślepka: sprawdza tylko, że biblioteka rdzeniowa linkuje się z GoogleTest.
 #include <gtest/gtest.h>
 
-#include "nowyprojekcik/http_parser.hpp"
+#include "httpd/http_parser.hpp"
 
 TEST(Smoke, ParserStubReportsNeedMore) {
-    nowy::HttpParser parser;
-    nowy::Request req;
+    httpd::HttpParser parser;
+    httpd::Request req;
     const auto result = parser.parse({}, req);
-    EXPECT_EQ(result.status, nowy::ParseStatus::NeedMore);
+    EXPECT_EQ(result.status, httpd::ParseStatus::NeedMore);
 }

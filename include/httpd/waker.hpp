@@ -2,7 +2,7 @@
 // Weryfikacja: testy jednostkowe (tests/waker_test.cpp), build Debug z ASan/UBSan.
 #pragma once
 
-namespace nowy {
+namespace httpd {
 
 // Wybudza wątek śpiący w Poller::wait. Oparty na pipe (bez eventfd): oba końce
 // nieblokujące i CLOEXEC. Czytelny koniec (get_fd) rejestrujemy w Pollerze
@@ -29,4 +29,4 @@ private:
     int fds_[2] = {-1, -1};
 };
 
-}  // namespace nowy
+}  // namespace httpd

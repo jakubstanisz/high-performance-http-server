@@ -9,18 +9,18 @@
 #include <thread>
 #include <vector>
 
-#include "nowyprojekcik/thread_pool.hpp"
+#include "httpd/thread_pool.hpp"
 
 TEST(ThreadPool, ZeroThreadsThrows) {
-    nowy::TaskQueue q;
-    EXPECT_THROW(nowy::ThreadPool(0, q), std::invalid_argument);
+    httpd::TaskQueue q;
+    EXPECT_THROW(httpd::ThreadPool(0, q), std::invalid_argument);
 }
 
 TEST(ThreadPool, RunsAllThousandTasks) {
-    nowy::TaskQueue q;
+    httpd::TaskQueue q;
     std::atomic<int> counter{0};
     {
-        nowy::ThreadPool pool(4, q);
+        httpd::ThreadPool pool(4, q);
         for (int i = 0; i < 1000; ++i) {
             ASSERT_TRUE(pool.push_task([&counter] { counter.fetch_add(1); }));
         }
@@ -30,9 +30,9 @@ TEST(ThreadPool, RunsAllThousandTasks) {
 }
 
 TEST(ThreadPool, ManyProducers) {
-    nowy::TaskQueue q;
+    httpd::TaskQueue q;
     std::atomic<int> counter{0};
-    nowy::ThreadPool pool(4, q);
+    httpd::ThreadPool pool(4, q);
     std::vector<std::thread> producers;
     for (int p = 0; p < 4; ++p) {
         producers.emplace_back([&] {
@@ -45,22 +45,22 @@ TEST(ThreadPool, ManyProducers) {
 }
 
 TEST(ThreadPool, StopRejectsNewTasks) {
-    nowy::TaskQueue q;
+    httpd::TaskQueue q;
     std::atomic<int> counter{0};
-    nowy::ThreadPool pool(2, q);
+    httpd::ThreadPool pool(2, q);
     pool.stop();
     EXPECT_FALSE(pool.push_task([&counter] { counter.fetch_add(1); }));
     EXPECT_EQ(counter.load(), 0);
 }
 
 TEST(ThreadPool, StopDrainsPendingTasks) {
-    nowy::TaskQueue q;
+    httpd::TaskQueue q;
     std::atomic<int> counter{0};
     std::promise<void> gate;
     std::promise<void> started;
     auto gate_f = gate.get_future().share();
 
-    nowy::ThreadPool pool(1, q);  // jeden worker => reszta zadań czeka w kolejce
+    httpd::ThreadPool pool(1, q);  // jeden worker => reszta zadań czeka w kolejce
     pool.push_task([&] {
         started.set_value();
         gate_f.wait();  // trzyma jedynego workera
@@ -79,24 +79,24 @@ TEST(ThreadPool, StopDrainsPendingTasks) {
 }
 
 TEST(ThreadPool, StopIsIdempotentAndDestructorIsSafe) {
-    nowy::TaskQueue q;
-    nowy::ThreadPool pool(3, q);
+    httpd::TaskQueue q;
+    httpd::ThreadPool pool(3, q);
     pool.stop();
     pool.stop();
     // destruktor woła stop() trzeci raz
 }
 
 TEST(ThreadPool, StopOnIdlePoolReturns) {
-    nowy::TaskQueue q;
-    nowy::ThreadPool pool(4, q);  // wszystkie wątki śpią w pop()
+    httpd::TaskQueue q;
+    httpd::ThreadPool pool(4, q);  // wszystkie wątki śpią w pop()
     pool.stop();                  // musi je obudzić (timeout ctest, gdyby się zawiesiło)
     SUCCEED();
 }
 
 TEST(ThreadPool, ThrowingTaskDoesNotKillPool) {
-    nowy::TaskQueue q;
+    httpd::TaskQueue q;
     std::atomic<int> counter{0};
-    nowy::ThreadPool pool(1, q);
+    httpd::ThreadPool pool(1, q);
     pool.push_task([] { throw std::runtime_error("boom"); });
     pool.push_task([&counter] { counter.fetch_add(1); });
     pool.stop();

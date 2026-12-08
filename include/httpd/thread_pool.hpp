@@ -8,9 +8,9 @@
 #include <thread>
 #include <vector>
 
-#include "nowyprojekcik/task_queue.hpp"
+#include "httpd/task_queue.hpp"
 
-namespace nowy {
+namespace httpd {
 
 // N wątków (std::jthread) pobierających zadania z kolejki przekazanej z zewnątrz.
 // Kolejka musi żyć dłużej niż pula.
@@ -39,4 +39,4 @@ private:
     std::vector<std::jthread> workers_;
 };
 
-}  // namespace nowy
+}  // namespace httpd

@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <vector>
 
-namespace nowy {
+namespace httpd {
 
 // Stan jednego połączenia; należy do dokładnie jednego workera (bez mutexów).
 class Connection {
@@ -28,4 +28,4 @@ private:
     [[maybe_unused]] std::size_t write_off_ = 0;  // użyte po implementacji on_writable()
 };
 
-}  // namespace nowy
+}  // namespace httpd

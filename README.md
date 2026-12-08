@@ -1,4 +1,4 @@
-# NowyProjekcik – wysokowydajny serwer HTTP/1.1 w C++20
+# httpd – wysokowydajny serwer HTTP/1.1 w C++20
 
 Projekt portfolio: serwer HTTP/1.1 oparty o wieloplexowane I/O (epoll / kqueue),
 pisany od zera z naciskiem na wydajność, poprawność i mierzalność.

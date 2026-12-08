@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace nowy {
+namespace httpd {
 
 struct ServerConfig {
     std::uint16_t port = 8080;
@@ -25,4 +25,4 @@ private:
     ServerConfig cfg_;
 };
 
-}  // namespace nowy
+}  // namespace httpd

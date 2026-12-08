@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace nowy {
+namespace httpd {
 
 enum class ParseStatus { NeedMore, Complete, Error };
 
@@ -98,4 +98,4 @@ private:
     bool head_ok_ = false;          // nagłówki zwalidowane
 };
 
-}  // namespace nowy
+}  // namespace httpd

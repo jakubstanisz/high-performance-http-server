@@ -1,6 +1,6 @@
 // Napisane z pomocą AI (Claude).
 // Weryfikacja: testy jednostkowe (tests/waker_test.cpp), build Debug z ASan/UBSan.
-#include "nowyprojekcik/waker.hpp"
+#include "httpd/waker.hpp"
 
 #include <fcntl.h>
 #include <unistd.h>
@@ -8,15 +8,15 @@
 #include <cerrno>
 #include <system_error>
 
-namespace nowy {
+namespace httpd {
 
 namespace {
 
 // pipe2 jest rozszerzeniem Linuksa/BSD, nie POSIX. Gdy CMake go nie wykrył
-// (NOWY_HAVE_PIPE2), robimy pipe + fcntl. Różnica: w fallbacku jest krótkie
+// (HTTPD_HAVE_PIPE2), robimy pipe + fcntl. Różnica: w fallbacku jest krótkie
 // okno między pipe() a FD_CLOEXEC, w którym fork+exec w innym wątku odziedziczyłby fd.
 void make_pipe(int fds[2]) {
-#ifdef NOWY_HAVE_PIPE2
+#ifdef HTTPD_HAVE_PIPE2
     if (::pipe2(fds, O_NONBLOCK | O_CLOEXEC) != 0) {
         throw std::system_error(errno, std::generic_category(), "pipe2");
     }
@@ -67,4 +67,4 @@ void Waker::drain() noexcept {
     }
 }
 
-}  // namespace nowy
+}  // namespace httpd
