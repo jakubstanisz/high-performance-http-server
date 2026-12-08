@@ -24,6 +24,10 @@ target_compile_options(nowy_build_flags INTERFACE
         $<$<CONFIG:Debug>:-fno-omit-frame-pointer>)
 target_link_options(nowy_build_flags INTERFACE $<$<CONFIG:Debug>:${_nowy_san}>)
 
+# --- pipe2: nie jest POSIX; bez niego Waker robi pipe + fcntl ------------------
+include(CheckCXXSymbolExists)
+check_cxx_symbol_exists(pipe2 "unistd.h" NOWY_HAVE_PIPE2)
+
 # --- epoll: natywny na Linuksie, epoll-shim na macOS ------------------------
 # Target epoll-shim::epoll-shim pochodzi z configu instalowanego przez Homebrew
 # (pkg-config nie jest wymagany).
@@ -45,6 +49,9 @@ add_library(nowyprojekcik_core STATIC
         src/connection.cpp
         src/server.cpp)
 target_include_directories(nowyprojekcik_core PUBLIC include)
+if(NOWY_HAVE_PIPE2)
+    target_compile_definitions(nowyprojekcik_core PRIVATE NOWY_HAVE_PIPE2)
+endif()
 target_link_libraries(nowyprojekcik_core PUBLIC nowy_epoll PRIVATE nowy_build_flags)
 find_package(Threads REQUIRED)
 target_link_libraries(nowyprojekcik_core PUBLIC Threads::Threads)

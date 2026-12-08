@@ -1,23 +1,29 @@
-// Szkielet wygenerowany z pomocą AI (Claude).
-// Weryfikacja: kompilacja i build Debug z ASan/UBSan.
+// Napisane z pomocą AI (Claude).
+// Weryfikacja: testy jednostkowe (tests/waker_test.cpp), build Debug z ASan/UBSan.
 #pragma once
 
 namespace nowy {
 
-// Wybudza wątek śpiący w Poller::wait. Oparty na pipe (bez eventfd, także pod
-// #ifdef): oba końce nieblokujące i CLOEXEC. Czytelny koniec rejestrujemy w
-// Pollerze workera, wake() może wołać dowolny wątek.
+// Wybudza wątek śpiący w Poller::wait. Oparty na pipe (bez eventfd): oba końce
+// nieblokujące i CLOEXEC. Czytelny koniec (get_fd) rejestrujemy w Pollerze
+// workera; wake() może wołać dowolny wątek.
 class Waker {
 public:
-    Waker();
-    ~Waker();
+    Waker();   // rzuca std::system_error, gdy nie uda się utworzyć pipe'a
+    ~Waker();  // zamyka oba deskryptory
     Waker(const Waker&) = delete;
     Waker& operator=(const Waker&) = delete;
 
-    int read_fd() const noexcept { return fds_[0]; }
+    // Deskryptor do odczytu, który trafia do pollera.
+    int get_fd() const noexcept { return fds_[0]; }
 
-    void wake();   // thread-safe; zapis 1 bajtu, EAGAIN ignorowane (pipe pełny = już obudzony)
-    void drain();  // woła wybudzony worker; opróżnia pipe do EAGAIN
+    // Thread-safe. Zapisuje 1 bajt. Pełny pipe (EAGAIN) oznacza, że wybudzenie
+    // już czeka, więc nie jest błędem. Nigdy nie blokuje.
+    void wake() noexcept;
+
+    // Woła wybudzony wątek: opróżnia pipe do EAGAIN, żeby poller (level-triggered)
+    // nie zgłaszał gotowości w kółko.
+    void drain() noexcept;
 
 private:
     int fds_[2] = {-1, -1};
