@@ -4,9 +4,10 @@
 
 Serwer HTTP/1.1 napisany w C++20. Używa `epoll` (na macOS przez `epoll-shim`) z jedną pętlą zdarzeń na wątek roboczy, inkrementalnego parsera żądań bez kopiowania danych oraz `writev` do wysyłania odpowiedzi.
 
+![CI](https://github.com/jakubstanisz/high-performance-http-server/actions/workflows/ci.yml/badge.svg)
 ![C++20](https://img.shields.io/badge/C++-20-blue)
 ![CMake](https://img.shields.io/badge/CMake-3.25+-green)
-![Platform](https://img.shields.io/badge/Platform-macOS%20%28tested%29%20%7C%20Linux%20%28untested%29-lightgrey)
+![Platform](https://img.shields.io/badge/Platform-macOS%20%28tested%29%20%7C%20Linux%20%28tested%29-lightgrey)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
 ```console
@@ -125,7 +126,7 @@ ctest --test-dir build                        # 99 testów
 
 CMake znajduje `epoll-shim` przez pakiet konfiguracyjny instalowany przez Homebrew; `pkg-config` nie jest potrzebny.
 
-### Linux (niezweryfikowane)
+### Linux (zweryfikowane w CI)
 
 ```bash
 sudo apt install build-essential cmake libgtest-dev   # nazwy pakietów dla Debiana/Ubuntu
@@ -134,7 +135,7 @@ cmake --build build && ctest --test-dir build
 ./build/httpd --port 8080 --workers 4
 ```
 
-Kod używa przenośnego API `epoll` i ignoruje `SIGPIPE` pod `#ifdef __linux__`, ale był budowany i testowany wyłącznie na macOS. Linux należy traktować jako nieprzetestowany, dopóki nie zostanie na nim uruchomiony zestaw testów.
+Workflow w [`.github/workflows/ci.yml`](.github/workflows/ci.yml) buduje i testuje projekt na Ubuntu z GCC przy każdym pushu i pull requeście do `main`: build Release z pełnym zestawem testów oraz buildy Debug z ASan + UBSan i z TSan. Kod używa przenośnego API `epoll` i ignoruje `SIGPIPE` pod `#ifdef __linux__`.
 
 ### Inne cele i opcje
 
@@ -149,11 +150,11 @@ bench/run_wrk.sh && python3 bench/plot_results.py                              #
 ## Weryfikacja
 
 - **Testy.** 99 testów GoogleTest: testy jednostkowe każdego komponentu oraz testy end-to-end przez prawdziwy TCP na loopbacku (keep-alive, `Connection: close`, pipelining, żądania rozbite na segmenty, odpowiedź 4 MiB do wolnego odbiorcy, nagłe rozłączenia, kontrola wycieku deskryptorów, zamykanie).
-- **Sanitizery.** Zestaw testów uruchamiano pod ASan i UBSan (domyślnie w Debug), pod TSan oraz w buildzie Release. Testy wrażliwe na współbieżność powtarzano też wielokrotnie w poszukiwaniu niestabilności.
+- **Sanitizery.** Zestaw testów uruchamiano pod ASan i UBSan (domyślnie w Debug), pod TSan oraz w buildzie Release, lokalnie na macOS i na Linuksie w CI. Testy wrażliwe na współbieżność powtarzano też wielokrotnie na macOS w poszukiwaniu niestabilności.
 - **Fuzzing.** Parser ma cel libFuzzera (oraz prosty sterownik mutacyjny dla kompilatorów bez libFuzzera, takich jak Apple clang). Poza awariami sprawdza własność różnicową: wynik musi być identyczny, gdy żądanie przychodzi w jednym kawałku, po jednym bajcie do realokowanego bufora albo w dwóch częściach. Dotychczasowe uruchomienia: 1,76 mln wykonań libFuzzera (45 s) i 1 mln mutacji sterownika standalone, bez naruszeń.
 - **Testowanie mutacyjne, wykonane ręcznie.** Nie użyto frameworka do testowania mutacyjnego. Defekty wprowadzano celowo (kompaktowanie bufora przed wysłaniem odpowiedzi, usunięcie backpressure, zły offset w `writev`, wyciek deskryptora, brak wybudzenia workerów przy zatrzymaniu i inne), aby potwierdzić, że testy je wykrywają. W ten sposób znaleziono jeden zbyt słaby test, sprawdzenie czasu zamykania, który zaostrzono.
 
-Czego to nie obejmuje: nie było uruchomienia na Linuksie, sesje fuzzingu są krótkie, nie ma testu stabilności w długim czasie, a benchmarki pochodzą z jednej maszyny.
+Czego to nie obejmuje: Linux jest pokryty wyłącznie przez workflow CI (Ubuntu, GCC, x86-64), bez benchmarku na Linuksie; sesje fuzzingu są krótkie i wykonano je na macOS; nie ma testu stabilności w długim czasie; a benchmarki pochodzą z jednej maszyny.
 
 ## Praca z asystą AI
 
@@ -162,7 +163,7 @@ Projekt powstał z udziałem agenta AI (Claude, uruchamianego z CLion) w roli pr
 ## Dalsze prace
 
 - **Kodowanie chunked.** `Transfer-Encoding` jest na razie odrzucane kodem 501.
-- **Testy na Linuksie.** Uruchomić pełny zestaw testów i sanitizery na natywnym `epoll`, a następnie powtórzyć benchmark na Linuksie z generatorem obciążenia na osobnym hoście, aby uzyskać wiarygodne liczby dla wielu rdzeni.
+- **Benchmark na Linuksie.** Zestaw testów działa na Linuksie w CI, ale benchmark nie był tam powtarzany. Uruchomić go na Linuksie z generatorem obciążenia na osobnym hoście, aby uzyskać wiarygodne liczby dla wielu rdzeni.
 - **Sprawiedliwość pipeliningu.** Jedno wybudzenie przetwarza wszystkie już zbuforowane żądania (najwyżej około 1 MB). Klient wysyłający wiele maleńkich żądań może na chwilę zająć workera. Potrzebny jest limit żądań na wybudzenie oraz sposób, w jaki `Connection` sygnalizuje, że ma jeszcze zbuforowaną pracę.
 - **Timing wheel.** `Connection::on_timeout()` i `phase()` istnieją, ale bezczynne połączenia jeszcze nie wygasają.
 - **Tryb edge-triggered**, dopiero po zweryfikowaniu go na Linuksie.

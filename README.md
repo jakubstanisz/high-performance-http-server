@@ -4,9 +4,10 @@
 
 An HTTP/1.1 server written in C++20. It uses `epoll` (through `epoll-shim` on macOS) with one event loop per worker thread, an incremental zero-copy request parser, and `writev` for output.
 
+![CI](https://github.com/jakubstanisz/high-performance-http-server/actions/workflows/ci.yml/badge.svg)
 ![C++20](https://img.shields.io/badge/C++-20-blue)
 ![CMake](https://img.shields.io/badge/CMake-3.25+-green)
-![Platform](https://img.shields.io/badge/Platform-macOS%20%28tested%29%20%7C%20Linux%20%28untested%29-lightgrey)
+![Platform](https://img.shields.io/badge/Platform-macOS%20%28tested%29%20%7C%20Linux%20%28tested%29-lightgrey)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
 ```console
@@ -125,7 +126,7 @@ ctest --test-dir build                        # 99 tests
 
 CMake finds `epoll-shim` through the config package that Homebrew installs; `pkg-config` is not needed.
 
-### Linux (not verified)
+### Linux (verified in CI)
 
 ```bash
 sudo apt install build-essential cmake libgtest-dev   # Debian/Ubuntu package names
@@ -134,7 +135,7 @@ cmake --build build && ctest --test-dir build
 ./build/httpd --port 8080 --workers 4
 ```
 
-The code uses the portable `epoll` API and ignores `SIGPIPE` under `#ifdef __linux__`, but it has only been built and tested on macOS. Treat Linux as untested until the test suite has been run there.
+The workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) builds and tests on Ubuntu with GCC on every push and pull request to `main`: a Release build with the full test suite, and Debug builds with ASan + UBSan and with TSan. The code uses the portable `epoll` API and ignores `SIGPIPE` under `#ifdef __linux__`.
 
 ### Other targets and options
 
@@ -149,11 +150,11 @@ bench/run_wrk.sh && python3 bench/plot_results.py                              #
 ## Verification
 
 - **Tests.** 99 GoogleTest tests: unit tests per component and end-to-end tests over real loopback TCP (keep-alive, `Connection: close`, pipelining, requests split across segments, a 4 MiB response to a slow reader, abrupt disconnects, a file descriptor leak check, shutdown).
-- **Sanitizers.** The suite is run under ASan and UBSan (Debug default) and under TSan, and in a Release build. Concurrency-sensitive tests were also repeated many times to look for flakiness.
+- **Sanitizers.** The suite is run under ASan and UBSan (Debug default) and under TSan, and in a Release build, on macOS locally and on Linux in CI. Concurrency-sensitive tests were also repeated many times on macOS to look for flakiness.
 - **Fuzzing.** The parser has a libFuzzer target (and a simple standalone mutation driver for compilers without libFuzzer, such as Apple clang). Besides crashes, it checks a differential property: the result must be identical when a request arrives in one piece, one byte at a time into a reallocating buffer, or in two chunks. Runs so far: 1.76 million libFuzzer executions (45 s) and 1 million standalone mutations, with no violations.
 - **Mutation testing, done by hand.** No mutation-testing framework was used. Defects were injected deliberately (compacting the buffer before the response is sent, removing backpressure, a wrong `writev` offset, a leaked descriptor, not waking workers on stop, and others) to confirm that the tests fail. This found one test that was too weak, the shutdown latency check, which was tightened.
 
-What this does not cover: there has been no run on Linux, the fuzzing runs are short, there is no long-duration stability test, and benchmarks come from a single machine.
+What this does not cover: Linux is covered by the CI workflow only (Ubuntu, GCC, x86-64), with no Linux benchmark; the fuzzing runs are short and were done on macOS; there is no long-duration stability test; and the benchmarks come from a single machine.
 
 ## AI-assisted workflow
 
@@ -162,7 +163,7 @@ The project was built with an AI agent (Claude, run from CLion) as a pair progra
 ## Future work
 
 - **Chunked transfer encoding.** `Transfer-Encoding` is currently answered with 501.
-- **Testing on Linux.** Run the full suite and the sanitizers on native `epoll`, then repeat the benchmark on Linux with the load generator on a separate host to get real multi-core numbers.
+- **Benchmark on Linux.** The test suite runs on Linux in CI, but the benchmark has not been repeated there. Run it on Linux with the load generator on a separate host to get real multi-core numbers.
 - **Pipelining fairness.** One wake-up processes every request already buffered (at most about 1 MB). A client sending many tiny requests can occupy a worker for a moment. This needs a per-wake-up request limit and a way for `Connection` to signal that it still has buffered work.
 - **Timing wheel.** `Connection::on_timeout()` and `phase()` exist, but idle connections do not expire yet.
 - **Edge-triggered mode**, only after it has been verified on Linux.
