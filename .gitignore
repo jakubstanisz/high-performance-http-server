@@ -1,0 +1,9 @@
+build/
+cmake-build-*/
+.idea/
+*.o
+*.out
+.DS_Store
+bench/results/
+# lokalnie zainstalowane skille agenta (zewnętrzne, nie część projektu)
+.claude/
