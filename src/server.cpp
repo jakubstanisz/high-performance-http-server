@@ -200,8 +200,12 @@ void Server::teardown() {
     {
         std::lock_guard lock(mu_);
         state_ = State::Stopped;
+        // notify_all POD blokadą, a nie po niej: to ostatnie użycie obiektu przez wątek run().
+        // Czekający w stop() (np. w ~Server) wróci dopiero po zwolnieniu mu_, więc nie
+        // zniszczy cv_/mu_ ani nie zwolni pamięci, gdy ten wątek jeszcze z nich korzysta.
+        cv_.notify_all();
     }
-    cv_.notify_all();
+    // Od tej chwili wątek run() nie dotyka żadnego składowego Servera.
 }
 
 void Server::stop() {

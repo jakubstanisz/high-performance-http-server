@@ -184,7 +184,10 @@ private:
     void launch() {
         server_->bind();
         ASSERT_NE(server_->port(), 0);
-        thread_ = std::thread([this] { server_->run(); });
+        // Wątek dostaje surowy wskaźnik BY VALUE: nie czyta zmiennej server_, którą test
+        // może wyzerować (server_.reset()) z innego wątku, bo to byłby wyścig w samym teście.
+        Server* srv = server_.get();
+        thread_ = std::thread([srv] { srv->run(); });
     }
 };
 
@@ -478,6 +481,30 @@ TEST_F(ServerTest, DestructorStopsRunningServer) {
     ASSERT_FALSE(c.read_response().empty());
     server_.reset();  // ~Server() => stop(), run() w wątku wraca
     thread_.join();
+}
+
+// Regresja wyścigu o czas życia: ~Server() nie może zwolnić pamięci, z której wątek run()
+// jeszcze korzysta (kończy teardown() i budzi czekającego w stop()). Powtarzane, bo okno
+// jest wąskie; najbardziej wartościowe pod TSan.
+TEST_F(ServerTest, DestroyingServerWhileRunIsWindingDownIsSafe) {
+    for (int i = 0; i < 100; ++i) {
+        auto srv = std::make_unique<Server>(test_config(2));
+        srv->bind();
+        const std::uint16_t p = srv->port();
+        Server* raw = srv.get();
+        std::thread t([raw] { raw->run(); });
+
+        // Jedno żądanie gwarantuje, że run() już działa (bez tego moglibyśmy zniszczyć
+        // obiekt, zanim wątek w ogóle wejdzie do run(): to użycie po zniszczeniu w teście).
+        bool ok = false;
+        {
+            Client c(p);
+            ok = c.connected() && c.send(get()) && !c.read_response().empty();
+        }
+        srv.reset();  // ~Server() => stop() w trakcie teardown() wątku run()
+        t.join();
+        ASSERT_TRUE(ok) << "iteracja " << i;
+    }
 }
 
 TEST(ServerConfigTest, RejectsInvalidArguments) {
