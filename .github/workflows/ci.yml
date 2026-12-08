@@ -87,3 +87,47 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build --output-on-failure
+
+  docker:
+    name: Docker image (build and smoke test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t httpd:ci .
+
+      # Sprawdza, że obraz się uruchamia (zgodność libc), odpowiada oraz że SIGTERM
+      # z `docker stop` kończy proces kodem 0 (czyste zamknięcie jako PID 1).
+      - name: Smoke test (docker run)
+        run: |
+          docker run -d --name httpd-ci -p 8080:8080 httpd:ci
+          for i in $(seq 1 30); do
+            curl -sf -o /dev/null http://127.0.0.1:8080/ && break
+            sleep 1
+          done
+          body="$(curl -sf http://127.0.0.1:8080/)"
+          echo "odpowiedź: $body"
+          test "$body" = "Hello, World!"
+          docker stop --time 10 httpd-ci
+          code="$(docker inspect -f '{{.State.ExitCode}}' httpd-ci)"
+          echo "kod wyjścia po docker stop: $code"
+          test "$code" = "0"
+          docker rm httpd-ci
+
+      - name: Smoke test (docker compose)
+        run: |
+          docker compose up --build -d
+          for i in $(seq 1 30); do
+            curl -sf -o /dev/null http://127.0.0.1:8080/ && break
+            sleep 1
+          done
+          test "$(curl -sf http://127.0.0.1:8080/)" = "Hello, World!"
+          docker compose down
+
+      - name: Container logs on failure
+        if: failure()
+        run: |
+          docker logs httpd-ci || true
+          docker compose logs || true
