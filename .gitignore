@@ -7,3 +7,4 @@ cmake-build-*/
 bench/results/
 # lokalnie zainstalowane skille agenta (zewnętrzne, nie część projektu)
 .claude/
+build-*/

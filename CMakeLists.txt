@@ -8,6 +8,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(HTTPD_BUILD_TESTS "Build unit tests (GoogleTest)" ON)
 option(HTTPD_BUILD_SPIKES "Build one-off spike programs in spikes/" ON)
+option(HTTPD_BUILD_FUZZ "Build the parser fuzz target (fuzz/)" OFF)
+option(HTTPD_BUILD_BENCH "Build microbenchmarks (needs Google Benchmark; use Release)" OFF)
 option(HTTPD_SANITIZE_THREAD "Use TSan instead of ASan+UBSan in Debug" OFF)
 
 # --- Warningi i sanitizery (wspólne dla wszystkich targetów) -----------------
@@ -71,4 +73,13 @@ endif()
 if(HTTPD_BUILD_SPIKES)
     add_executable(epoll_spike spikes/epoll_spike.cpp)
     target_link_libraries(epoll_spike PRIVATE httpd_epoll httpd_build_flags)
+endif()
+
+# --- Fuzzing i mikrobenchmarki (domyślnie wyłączone) ---------------------------
+if(HTTPD_BUILD_FUZZ)
+    enable_testing()
+    add_subdirectory(fuzz)
+endif()
+if(HTTPD_BUILD_BENCH)
+    add_subdirectory(bench)
 endif()
