@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Nowy push do tej samej gałęzi/PR anuluje poprzedni, jeszcze trwający przebieg.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DEBIAN_FRONTEND: noninteractive
+
+jobs:
+  build-and-test:
+    name: Build and test (Release, Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake build-essential libgtest-dev
+
+      - name: Toolchain versions
+        run: |
+          cmake --version | head -1
+          g++ --version | head -1
+          uname -sr
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      # Bez -j: testy end-to-end mierzą czasy (np. szybkość zatrzymania), a równoległe
+      # procesy na współdzielonym runnerze zwiększałyby ryzyko fałszywych porażek.
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  sanitizers:
+    name: Sanitizers (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false  # porażka jednego sanitizera nie ukrywa wyniku drugiego
+      matrix:
+        include:
+          - name: ASan + UBSan
+            cmake_flags: ""            # Debug włącza ASan i UBSan domyślnie
+          - name: TSan
+            cmake_flags: "-DHTTPD_SANITIZE_THREAD=ON"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake build-essential libgtest-dev
+
+      # Nowsze jądra na runnerach domyślnie używają wysokiej entropii ASLR
+      # (vm.mmap_rnd_bits=32), z którą TSan się wykrzacza ("unexpected memory
+      # mapping"). Zmniejszenie wartości to znane obejście; dla ASan/UBSan jest nieszkodliwe.
+      - name: Work around TSan and high-entropy ASLR
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
+
+      - name: Toolchain versions
+        run: |
+          cmake --version | head -1
+          g++ --version | head -1
+          uname -sr
+
+      - name: Configure (Debug, ${{ matrix.name }})
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug ${{ matrix.cmake_flags }}
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
