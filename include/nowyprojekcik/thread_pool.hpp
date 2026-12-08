@@ -1,31 +1,41 @@
-// Szkielet wygenerowany z pomocą AI (Claude).
-// Weryfikacja: kompilacja i build Debug z ASan/UBSan.
+// Napisane z pomocą AI (Claude).
+// Weryfikacja: testy jednostkowe (tests/thread_pool_test.cpp), build Debug
+// z ASan/UBSan oraz TSan.
 #pragma once
 
 #include <cstddef>
 #include <functional>
-#include <stop_token>
 #include <thread>
 #include <vector>
 
+#include "nowyprojekcik/task_queue.hpp"
+
 namespace nowy {
 
-// N wątków roboczych (std::jthread). Każdy wykonuje przekazaną funkcję z własnym
-// stop_token i indeksem. Graceful shutdown: request_stop(), potem join w destruktorze.
+// N wątków (std::jthread) pobierających zadania z kolejki przekazanej z zewnątrz.
+// Kolejka musi żyć dłużej niż pula.
+//
+// Graceful shutdown (stop()): kolejka przestaje przyjmować zadania, wątki kończą
+// WSZYSTKIE zadania już przyjęte, po czym są dołączane. Żadne przyjęte zadanie
+// nie ginie. Zadanie, które rzuci wyjątek, jest połykane (wątek żyje dalej).
 class ThreadPool {
 public:
-    using WorkerFn = std::function<void(std::stop_token, std::size_t index)>;
-
-    ThreadPool(std::size_t threads, WorkerFn fn);
-    ~ThreadPool();
+    ThreadPool(std::size_t threads, TaskQueue& queue);  // threads == 0 => std::invalid_argument
+    ~ThreadPool();                                      // woła stop()
     ThreadPool(const ThreadPool&) = delete;
     ThreadPool& operator=(const ThreadPool&) = delete;
 
-    void request_stop();
+    // false po stop(): zadanie nie zostało przyjęte i nie zostanie wykonane.
+    bool push_task(std::function<void()> task);
+
+    // Idempotentne. Blokuje do zakończenia pracy wszystkich wątków.
+    // Nie wołać z zadania wykonywanego przez tę pulę (self-join).
+    void stop();
+
     std::size_t size() const noexcept { return workers_.size(); }
 
 private:
-    WorkerFn fn_;
+    TaskQueue& queue_;
     std::vector<std::jthread> workers_;
 };
 

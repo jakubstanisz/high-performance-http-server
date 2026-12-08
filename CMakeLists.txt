@@ -44,6 +44,7 @@ endif()
 add_library(nowyprojekcik_core STATIC
         src/poller.cpp
         src/waker.cpp
+        src/task_queue.cpp
         src/thread_pool.cpp
         src/http_parser.cpp
         src/connection.cpp
