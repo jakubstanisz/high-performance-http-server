@@ -50,6 +50,7 @@ add_library(httpd_core STATIC
         src/thread_pool.cpp
         src/http_parser.cpp
         src/connection.cpp
+        src/worker.cpp
         src/server.cpp)
 target_include_directories(httpd_core PUBLIC include)
 if(HTTPD_HAVE_PIPE2)
