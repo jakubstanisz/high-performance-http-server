@@ -1,0 +1,29 @@
+# Do kontekstu budowania trafia tylko to, czego potrzeba do zbudowania serwera:
+# CMakeLists.txt, include/ i src/. Reszta spowalniałaby budowę i unieważniała cache warstw.
+
+# Katalogi buildów i artefakty
+build/
+build-*/
+cmake-build-*/
+
+# Repozytorium i narzędzia
+.git/
+.github/
+.gitignore
+.idea/
+.claude/
+skills/
+
+# Nie są potrzebne do budowy binarki (testy, fuzzing i spike'i są w Dockerze wyłączone)
+docs/
+bench/
+tests/
+fuzz/
+spikes/
+README*.md
+LICENSE
+
+# Ewentualne artefakty Dockera
+Dockerfile
+docker-compose.yml
+.dockerignore
